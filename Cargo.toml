@@ -1,0 +1,41 @@
+[package]
+name = "skypath-core"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[features]
+default = ["capture", "windows", "input", "atspi", "jpeg"]
+capture = ["dep:tokio", "dep:ashpd", "dep:pipewire", "dep:futures-util", "dep:zbus"]
+stream = ["capture"]
+windows = ["dep:tokio", "dep:zbus", "dep:x11rb", "dep:serde_json"]
+input = ["capture", "dep:reis", "dep:xkeysym", "dep:libc", "ashpd?/remote_desktop"]
+atspi = ["dep:tokio", "dep:zbus", "dep:atspi-common", "dep:futures-util"]
+jpeg = ["capture", "dep:jpeg-encoder"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+shlex = "1"
+
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util", "signal"], optional = true }
+
+serde_json = { version = "1", optional = true }
+x11rb = { version = "0.14", optional = true }
+libc = { version = "0.2", optional = true }
+ashpd = { version = "0.13", default-features = false, features = ["tokio", "screencast"], optional = true }
+pipewire = { version = "0.9", features = ["v0_3_65"], optional = true }
+reis = { version = "0.7", features = ["tokio"], optional = true }
+zbus = { version = "5", default-features = false, features = ["tokio"], optional = true }
+futures-util = { version = "0.3", optional = true }
+jpeg-encoder = { version = "0.6", optional = true }
+xkeysym = { version = "0.2", optional = true }
+atspi-common = { version = "0.13", default-features = false, optional = true }
+
+[[example]]
+name = "raw_shot"
+required-features = ["capture"]
+
+[[example]]
+name = "stream_bench"
+required-features = ["stream"]
