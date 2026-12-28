@@ -220,17 +220,27 @@ impl Service {
         cast: &Screencast,
         mut sources: SelectSourcesOptions,
     ) -> Result<(Grant, Vec<Stream>)> {
-        let session = Arc::new(cast.create_session(Default::default()).await?);
+        let session = Arc::new(
+            cast.create_session(Default::default())
+                .await
+                .map_err(Error::from_ashpd)?,
+        );
         if cast.version() >= 4 {
             sources = sources
                 .set_persist_mode(PersistMode::ExplicitlyRevoked)
                 .set_restore_token(self.token.as_deref());
         }
-        cast.select_sources(&session, sources).await?.response()?;
+        cast.select_sources(&session, sources)
+            .await
+            .map_err(Error::from_ashpd)?
+            .response()
+            .map_err(Error::from_ashpd)?;
         let selected = cast
             .start(&session, None, Default::default())
-            .await?
-            .response()?;
+            .await
+            .map_err(Error::from_ashpd)?
+            .response()
+            .map_err(Error::from_ashpd)?;
         self.rotate(selected.restore_token());
         Ok((Grant::View(session), selected.streams().to_vec()))
     }
@@ -241,9 +251,13 @@ impl Service {
             .await
             .map_err(|e| Error::Unavailable(e.to_string()))?;
         #[cfg(feature = "input")]
-        let cast = Screencast::with_connection(bus.clone()).await?;
+        let cast = Screencast::with_connection(bus.clone())
+            .await
+            .map_err(Error::from_ashpd)?;
         #[cfg(not(feature = "input"))]
-        let cast = Screencast::with_connection(bus).await?;
+        let cast = Screencast::with_connection(bus)
+            .await
+            .map_err(Error::from_ashpd)?;
         let mut sources = SelectSourcesOptions::default()
             .set_sources(Some(SourceType::Monitor.into()))
             .set_multiple(true);
@@ -255,8 +269,15 @@ impl Service {
             let (grant, streams) = self.open_view(&cast, sources).await?;
             (grant, streams, false, false)
         } else {
-            let remote = RemoteDesktop::with_connection(bus).await?;
-            let session = Arc::new(remote.create_session(Default::default()).await?);
+            let remote = RemoteDesktop::with_connection(bus)
+                .await
+                .map_err(Error::from_ashpd)?;
+            let session = Arc::new(
+                remote
+                    .create_session(Default::default())
+                    .await
+                    .map_err(Error::from_ashpd)?,
+            );
             let mut options = SelectDevicesOptions::default()
                 .set_devices(DeviceType::Keyboard | DeviceType::Pointer);
             if remote.version() >= 2 {
@@ -264,12 +285,23 @@ impl Service {
                     .set_persist_mode(PersistMode::ExplicitlyRevoked)
                     .set_restore_token(self.token.as_deref());
             }
-            remote.select_devices(&session, options).await?.response()?;
-            cast.select_sources(&session, sources).await?.response()?;
+            remote
+                .select_devices(&session, options)
+                .await
+                .map_err(Error::from_ashpd)?
+                .response()
+                .map_err(Error::from_ashpd)?;
+            cast.select_sources(&session, sources)
+                .await
+                .map_err(Error::from_ashpd)?
+                .response()
+                .map_err(Error::from_ashpd)?;
             let selected = remote
                 .start(&session, None, Default::default())
-                .await?
-                .response()?;
+                .await
+                .map_err(Error::from_ashpd)?
+                .response()
+                .map_err(Error::from_ashpd)?;
             self.rotate(selected.restore_token());
             (
                 Grant::Control(remote, session),
@@ -284,9 +316,15 @@ impl Service {
             return Err(Error::PortalDenied("no screen selected".into()));
         }
         let fd = match &grant {
-            Grant::View(s) => cast.open_pipe_wire_remote(s, Default::default()).await?,
+            Grant::View(s) => cast
+                .open_pipe_wire_remote(s, Default::default())
+                .await
+                .map_err(Error::from_ashpd)?,
             #[cfg(feature = "input")]
-            Grant::Control(_, s) => cast.open_pipe_wire_remote(s, Default::default()).await?,
+            Grant::Control(_, s) => cast
+                .open_pipe_wire_remote(s, Default::default())
+                .await
+                .map_err(Error::from_ashpd)?,
         };
         let video_config = VideoConfig {
             max_fps: self.config.max_fps,

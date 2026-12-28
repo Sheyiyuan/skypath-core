@@ -11,6 +11,7 @@ use std::{
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
 
+/// 32-bit packed pixel format of a captured frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
     Bgra,
@@ -19,12 +20,14 @@ pub enum Format {
     Rgbx,
 }
 
+/// Alias for [`Format`].
 pub type PixelFormat = Format;
 
+/// Owned tightly packed 32-bit pixel buffer captured from a PipeWire video stream.
 #[derive(Debug)]
 pub struct Frame {
-    pub width: u32,
-    pub height: u32,
+    width: u32,
+    height: u32,
     pixels: Vec<u8>,
     format: Format,
     timestamp: u64,
@@ -37,6 +40,10 @@ enum RawPixels {
     Owned(Vec<u8>),
 }
 
+/// Lossless pixel frame returned by [`crate::DesktopBackend::capture_raw`].
+///
+/// Fullscreen captures borrow the underlying [`Frame`] via `Arc` without copying pixels;
+/// cropped captures own a tightly packed sub-rectangle buffer.
 #[derive(Debug)]
 pub struct RawFrame {
     rect: ScreenRect,

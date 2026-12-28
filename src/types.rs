@@ -242,13 +242,6 @@ pub enum MouseButton {
     Right = 0x111,
     Middle = 0x112,
 }
-#[derive(Debug)]
-pub enum WatchedInput {
-    Move(i32, i32),
-    Button(MouseButton, bool),
-    Wheel(i32, i32),
-    Key(u16, bool),
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Input {
@@ -294,5 +287,140 @@ mod tests {
         assert_eq!(req.display, 1);
         assert_eq!(req.options.max_fps, Some(30));
         assert_eq!(req.options.queue_capacity, 8);
+    }
+}
+
+#[cfg(all(test, feature = "windows"))]
+mod wire_schema_tests {
+    use super::*;
+    use crate::apps::LaunchOutcome;
+    use crate::windows::WindowInfo;
+    use serde_json::{Value, json};
+
+    #[test]
+    fn public_wire_schema_snapshot() {
+        let caps = serde_json::to_value(Capabilities {
+            window_focus_tracking: true,
+            global_pointer_position: false,
+            global_user_input_watch: false,
+        })
+        .unwrap();
+        assert_eq!(
+            caps,
+            json!({
+                "windowFocusTracking": true,
+                "globalPointerPosition": false,
+                "globalUserInputWatch": false,
+            })
+        );
+
+        let rect = ScreenRect {
+            x: -10,
+            y: 20,
+            width: 1920,
+            height: 1080,
+        };
+        let display = serde_json::to_value(DisplayInfo {
+            index: 0,
+            primary: true,
+            rect,
+            pixel_width: 3840,
+            pixel_height: 2160,
+            scale: 2.0,
+        })
+        .unwrap();
+        assert_eq!(
+            display,
+            json!({
+                "index": 0,
+                "primary": true,
+                "x": -10,
+                "y": 20,
+                "width": 1920,
+                "height": 1080,
+                "pixelWidth": 3840,
+                "pixelHeight": 2160,
+                "scale": 2.0,
+            })
+        );
+
+        let shot = serde_json::to_value(CaptureOutput {
+            rect,
+            jpeg: vec![0xff, 0xd8],
+            frame_id: 7,
+            image_width: 960,
+            image_height: 540,
+            captured_at_ms: 1234,
+            capture_ms: 1.5,
+            encode_ms: 2.5,
+        })
+        .unwrap();
+        assert!(shot.get("jpeg").is_none());
+        assert_eq!(shot["frameId"], 7);
+        assert_eq!(shot["imageWidth"], 960);
+        assert_eq!(shot["imageHeight"], 540);
+        assert_eq!(shot["x"], -10);
+        assert_eq!(shot["width"], 1920);
+
+        let element = serde_json::to_value(UiElement {
+            rect,
+            role: "push button".into(),
+            name: "Save".into(),
+            enabled: true,
+            invoke: true,
+            value: None,
+            password: false,
+            toggle: Some("on"),
+            selected: None,
+            focused: true,
+            selected_text: None,
+            selection_count: None,
+            selection_truncated: None,
+            expanded: None,
+        })
+        .unwrap();
+        assert_eq!(element["type"], "push button");
+        assert_eq!(element["toggle"], "on");
+        assert!(element.get("value").is_none());
+        assert!(element.get("selected").is_none());
+
+        let tree = serde_json::to_value(ForegroundTree {
+            has_window: true,
+            timed_out: false,
+            truncated: false,
+            title: "Demo".into(),
+            class: "demo.app".into(),
+            elements: Vec::new(),
+        })
+        .unwrap();
+        assert!(tree.get("class").is_none());
+        assert_eq!(tree["hasWindow"], true);
+
+        let info = serde_json::to_value(WindowInfo {
+            id: 42,
+            app_id: "org.example.App".into(),
+            wm_class: "App".into(),
+            title: "Main".into(),
+            pid: Some(123),
+            bounds: Some(rect),
+            focused: true,
+            minimized: false,
+        })
+        .unwrap();
+        assert_eq!(info["appId"], "org.example.App");
+        assert_eq!(info["wmClass"], "App");
+
+        assert_eq!(
+            serde_json::to_value(MouseButton::Left).unwrap(),
+            Value::String("left".into())
+        );
+        assert_eq!(
+            serde_json::from_str::<MouseButton>("\"right\"").unwrap(),
+            MouseButton::Right
+        );
+        assert_eq!(
+            serde_json::to_value(LaunchOutcome::Activated).unwrap(),
+            Value::String("activated".into())
+        );
     }
 }

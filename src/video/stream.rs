@@ -431,7 +431,7 @@ mod tests {
         assert_eq!(f4.dropped_before, 3);
         assert_eq!(f4.captured_at_ms, 1004);
         assert_eq!(f4.arrived_at, t0 + Duration::from_millis(40));
-        assert_eq!(f4.frame.width, 1);
+        assert_eq!(f4.frame.width(), 1);
         assert_eq!(f4.display, 0);
         assert_eq!(f4.screen, test_screen());
 

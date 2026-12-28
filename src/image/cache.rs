@@ -92,7 +92,7 @@ impl FrameCache {
         };
         let old = &saved.frame;
         let s = saved.screen;
-        if (old.width, old.height) != (now.width, now.height) {
+        if (old.width(), old.height()) != (now.width(), now.height()) {
             return -1.;
         }
         let Some(area) = s.intersection(rect) else {
@@ -103,8 +103,8 @@ impl FrameCache {
             let b = ((start + length) as u64 * physical as u64).div_ceil(logical as u64);
             a as u32..b as u32
         };
-        let xs = range(area.x.abs_diff(s.x), area.width, s.width, old.width);
-        let ys = range(area.y.abs_diff(s.y), area.height, s.height, old.height);
+        let xs = range(area.x.abs_diff(s.x), area.width, s.width, old.width());
+        let ys = range(area.y.abs_diff(s.y), area.height, s.height, old.height());
         let total = xs.len() * ys.len();
         let mut changed = 0;
         // Estimate the background by the dominant quantized color in the old crop.

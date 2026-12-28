@@ -267,32 +267,31 @@ impl Live {
                         y.abs_diff(r.y) as f64,
                         Default::default(),
                     )
-                    .await?;
+                    .await
+                    .map_err(Error::from_ashpd)?;
             }
-            Input::Button(b, down) => {
-                remote
-                    .notify_pointer_button(session, b as i32, state(down), Default::default())
-                    .await?
-            }
+            Input::Button(b, down) => remote
+                .notify_pointer_button(session, b as i32, state(down), Default::default())
+                .await
+                .map_err(Error::from_ashpd)?,
             Input::Wheel(down, right) => {
                 for (axis, steps) in [(Axis::Vertical, down), (Axis::Horizontal, right)] {
                     if steps != 0 {
                         remote
                             .notify_pointer_axis_discrete(session, axis, steps, Default::default())
-                            .await?
+                            .await
+                            .map_err(Error::from_ashpd)?
                     }
                 }
             }
-            Input::Key(k, down) => {
-                remote
-                    .notify_keyboard_keycode(session, k.into(), state(down), Default::default())
-                    .await?
-            }
-            Input::Keysym(k, down) => {
-                remote
-                    .notify_keyboard_keysym(session, k as i32, state(down), Default::default())
-                    .await?
-            }
+            Input::Key(k, down) => remote
+                .notify_keyboard_keycode(session, k.into(), state(down), Default::default())
+                .await
+                .map_err(Error::from_ashpd)?,
+            Input::Keysym(k, down) => remote
+                .notify_keyboard_keysym(session, k as i32, state(down), Default::default())
+                .await
+                .map_err(Error::from_ashpd)?,
         }
         Ok(())
     }

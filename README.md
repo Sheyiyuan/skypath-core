@@ -12,6 +12,16 @@
 - `atspi`: AT-SPI accessibility tree and focused field inspection.
 - `apps`, `keymap`, `eis`, `clipboard`, `types`, `error`: Installed desktop apps, Linux evdev/keysym helpers, EIS transport, clipboard helpers, shared types, and error definitions.
 
+## System Requirements & Dependencies
+
+- **MSRV**: Rust `1.88` (edition `2024`).
+- **Native build dependencies** (when the `capture` feature is enabled): `pkg-config`, `libclang`, and PipeWire development headers (`libpipewire-0.3-dev` >= `0.3.65`, `libspa-0.2-dev` on Debian/Ubuntu; `pipewire` + `clang` on Arch Linux).
+- **Optional runtime CLI tools**:
+  - `gio` for launching `.desktop` applications (`apps::launch`, falls back to direct `Exec` spawn).
+  - `wl-copy` / `wl-paste` (Wayland) or `xclip` / `xsel` (X11) for clipboard-assisted text paste (`input`).
+  - `niri`, `hyprctl`, or `swaymsg` when running on those compositors (`windows`).
+- **Async runtime note**: `DesktopBackend` is synchronous and thread-safe (async callers should use `spawn_blocking`), whereas `atspi::*` async functions use Tokio timers and require a Tokio runtime.
+
 ## Feature Matrix
 
 Default features: `capture`, `windows`, `input`, `atspi`, `jpeg` (100% backward compatible with existing `skypath-core` consumers).

@@ -353,8 +353,8 @@ mod tests {
     }
     #[test]
     fn xdg_shadowing_and_nested_ids() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join(format!("target/test-xdg-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("skypath-core-test-xdg-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
         let (local, system) = (root.join("user"), root.join("system"));
         fs::create_dir_all(&local).unwrap();
         fs::create_dir_all(system.join("kde")).unwrap();

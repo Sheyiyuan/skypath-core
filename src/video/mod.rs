@@ -115,7 +115,7 @@ impl Shared {
     }
 
     fn publish(&mut self, frame: Arc<Frame>, requested: bool) {
-        if self.negotiated_size != Some((frame.width, frame.height)) {
+        if self.negotiated_size != Some((frame.width(), frame.height())) {
             return;
         }
         self.frame_ready = true;
@@ -133,7 +133,7 @@ impl Shared {
         arrived_at: Instant,
         captured_at_ms: u64,
     ) {
-        if self.negotiated_size != Some((frame.width, frame.height)) {
+        if self.negotiated_size != Some((frame.width(), frame.height())) {
             return;
         }
         self.frame_ready = true;
@@ -754,7 +754,7 @@ mod tests {
         assert_eq!(state.negotiated_size, Some((2, 1)));
         state.publish(frame(2), true);
         assert!(state.frame_ready);
-        assert_eq!(rx.try_recv().unwrap().width, 2);
+        assert_eq!(rx.try_recv().unwrap().width(), 2);
     }
 
     #[test]
@@ -796,10 +796,10 @@ mod tests {
             let (tx, mut rx) = oneshot::channel();
             state.request = Some(tx);
             state.publish_stream(frame(2), true, Instant::now(), 20);
-            assert_eq!(rx.try_recv().unwrap().width, 2);
+            assert_eq!(rx.try_recv().unwrap().width(), 2);
         }
         let delivered = sub.try_recv().unwrap();
-        assert_eq!(delivered.frame.width, 2);
+        assert_eq!(delivered.frame.width(), 2);
         assert_eq!(delivered.captured_at_ms, 20);
         assert!(!sub.is_closed());
 

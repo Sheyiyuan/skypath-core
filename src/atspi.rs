@@ -1,5 +1,7 @@
 //! AT-SPI2 over the accessibility bus. All round trips share one deadline.
 //! Unknown roles are never queried for text.
+//!
+//! Async functions in this module use Tokio timers and must be polled inside a Tokio runtime.
 use crate::{FocusedField, ForegroundTree, ScreenRect, UiElement, Window};
 use atspi_common::{Role, State, StateSet};
 use futures_util::{StreamExt, stream};
